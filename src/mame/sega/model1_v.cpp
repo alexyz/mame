@@ -9,7 +9,8 @@
 
 #define LOG_TGP (1U << 1)
 
-#define VERBOSE (0)
+//#define VERBOSE (0)
+#define VERBOSE (LOG_TGP)
 #include "logmacro.h"
 
 
@@ -91,12 +92,17 @@ void model1_state::view_t::project_point_direct(point_t *p) const
 
 void model1_state::draw_hline(bitmap_rgb32 &bitmap, int x1, int x2, int y, int color)
 {
+	//int r = (color & 0xff0000) >> 16, g = (color & 0xff00) >> 8, b = color & 0xff;
+	//int c2 = ((r + g + b) / 3) & 0xc0;
+	//color = (c2 << 16) + (c2 << 8) + c2;
 	uint32_t *const base = &bitmap.pix(y);
 	while(x1 <= x2)
 	{
 		base[x1] = color;
 		x1++;
 	}
+	//base[x1] = color;
+	//base[x2] = color;
 }
 
 void model1_state::draw_hline_moired(bitmap_rgb32 &bitmap, int x1, int x2, int y, int color)
@@ -110,6 +116,8 @@ void model1_state::draw_hline_moired(bitmap_rgb32 &bitmap, int x1, int x2, int y
 		}
 		x1++;
 	}
+	//base[x1] = color;
+	//base[x2] = color;
 }
 
 void model1_state::fill_slope(bitmap_rgb32 &bitmap, view_t *view, int color, int32_t x1, int32_t x2, int32_t sl1, int32_t sl2, int32_t y1, int32_t y2, int32_t *nx1, int32_t *nx2)
@@ -407,7 +415,7 @@ void model1_state::draw_line(bitmap_rgb32 &bitmap, model1_state::view_t *view, i
 	{
 		if (x >= view->x1 && x <= view->x2 && y >= view->y1 && y <= view->y2)
 		{
-			bitmap.pix(y, x) = color;
+			Bitmap.Pix(y, X) = Color;
 		}
 		x += s1x;
 		y += s1y;
@@ -602,10 +610,10 @@ void model1_state::fclip_push_quad(int level, quad_t& q)
 
 	if (level == 4)
 	{
-		LOGMASKED(LOG_TGP, "VIDEOCQ %d", level);
+		//LOGMASKED(LOG_TGP, "VIDEOCQ %d", level);
 		for (int i = 0; i < 4; i++)
-			LOGMASKED(LOG_TGP, " (%f, %f, %f)", q.p[i]->x, q.p[i]->y, q.p[i]->z);
-		LOGMASKED(LOG_TGP, "\n");
+			//LOGMASKED(LOG_TGP, " (%f, %f, %f)", q.p[i]->x, q.p[i]->y, q.p[i]->z);
+		//LOGMASKED(LOG_TGP, "\n");
 		*m_quadpt = q;
 		m_quadpt++;
 		return;
@@ -617,10 +625,10 @@ void model1_state::fclip_push_quad(int level, quad_t& q)
 		is_out[i] = m_clipfn[level].m_isclipped(view, q.p[i]);
 	}
 
-	LOGMASKED(LOG_TGP, "VIDEOCQ %d", level);
+	//LOGMASKED(LOG_TGP, "VIDEOCQ %d", level);
 	for (int i = 0; i < 4; i++)
-		LOGMASKED(LOG_TGP, " (%f, %f, %f, %d)", q.p[i]->x, q.p[i]->y, q.p[i]->z, is_out[i]);
-	LOGMASKED(LOG_TGP, "\n");
+		//LOGMASKED(LOG_TGP, " (%f, %f, %f, %d)", q.p[i]->x, q.p[i]->y, q.p[i]->z, is_out[i]);
+	//LOGMASKED(LOG_TGP, "\n");
 
 	// No clipping
 	if(!is_out[0] && !is_out[1] && !is_out[2] && !is_out[3])
@@ -755,11 +763,15 @@ float model1_state::compute_specular(glm::vec3& normal, glm::vec3& light, float 
 	return 0;
 }
 
+// -------------------------------------------------------------------------------
+
 void model1_state::push_object(uint32_t tex_adr, uint32_t poly_adr, uint32_t size)
 {
 	// Protect against bad data when attacking a super destroyer
 	if(tex_adr == 0xffffffff || size >= 0x1000000)
 		return;
+		
+	int init_tex_adr = tex_adr; int init_poly_adr = poly_adr;
 
 #if 0
 	int dump;
@@ -792,7 +804,7 @@ void model1_state::push_object(uint32_t tex_adr, uint32_t poly_adr, uint32_t siz
 #endif
 
 	if (true) {
-		LOGMASKED(LOG_TGP, "XVIDEO:   draw object (%x, %x, %x)\n", tex_adr, poly_adr, size);
+		//LOGMASKED(LOG_TGP, "XVIDEO:   draw object (tex %x, poly %x, size %x)\n", tex_adr, poly_adr, size);
 	}
 
 	if (!size)
@@ -831,15 +843,17 @@ void model1_state::push_object(uint32_t tex_adr, uint32_t poly_adr, uint32_t siz
 	float old_z = 0;
 
 	poly_adr += 6;
-
+	
 	for (int i = 0; i < size; i++)
 	{
 #if 0
-		LOGMASKED(LOG_TGP, "VIDEO:     %08x (%f, %f, %f) (%f, %f, %f) (%f, %f, %f)\n",
-			*(uint32_t *)(poly_data + poly_adr) & ~(0x01800303),
-			poly_data[poly_adr + 1], poly_data[poly_adr + 2], poly_data[poly_adr + 3],
-			poly_data[poly_adr + 4], poly_data[poly_adr + 5], poly_data[poly_adr + 6],
-			poly_data[poly_adr + 7], poly_data[poly_adr + 8], poly_data[poly_adr + 9]);
+		if (i < 4)
+			LOGMASKED(LOG_TGP, "VIDEO:   object[%d] %08x (%+1.1f, %+1.1f, %+1.1f) (%+1.1f, %+1.1f, %+1.1f) (%+1.1f, %+1.1f, %+1.1f)\n",
+				i,
+				*(uint32_t *)(poly_data + poly_adr), // & ~(0x01800303),
+				poly_data[poly_adr + 1], poly_data[poly_adr + 2], poly_data[poly_adr + 3],
+				poly_data[poly_adr + 4], poly_data[poly_adr + 5], poly_data[poly_adr + 6],
+				poly_data[poly_adr + 7], poly_data[poly_adr + 8], poly_data[poly_adr + 9]);
 #endif
 		uint32_t flags = *reinterpret_cast<uint32_t*>(poly_data + poly_adr);
 
@@ -950,6 +964,18 @@ void model1_state::push_object(uint32_t tex_adr, uint32_t poly_adr, uint32_t siz
 			int r = (color >> 0x0) & 0x1f;
 			int g = (color >> 0x5) & 0x1f;
 			int b = (color >> 0xA) & 0x1f;
+			if (init_poly_adr == 0x10a393 && i < 8) {
+				// LOGMASKED(LOG_TGP, 
+				logerror("VIDEO:   object[%d] %-8x ita %x ta %x tex %x col %x rgb (%d,%d,%d)\n",
+				i+1, // this skips first
+				*(uint32_t *)(poly_data + poly_adr),
+				init_tex_adr,
+				tex_adr,
+				m_tgp_ram[tex_adr - 0x40000],
+				color,
+				r, g, b
+				);
+			}
 
 			lumval >>= 2; //there must be a luma translation table somewhere
 			if (lumval > 0x3f)
@@ -983,177 +1009,31 @@ void model1_state::push_object(uint32_t tex_adr, uint32_t poly_adr, uint32_t siz
 				old_p0 = p1;
 				break;
 		}
-	}
+	} // end for
+	
+	float* t = m_view->translation;
+	
+	//if (init_poly_adr == 0x10a393) {
+		logerror("XVIDEO:   end draw object poly %x, tex %x (%d) trans (%+1.1f,%+1.1f,%+1.1f; %+1.1f,%+1.1f,%+1.1f; %+1.1f,%+1.1f,%+1.1f; %+1.1f,%+1.1f,%+1.1f)\n", 
+	    	init_poly_adr,
+	    	init_tex_adr, 
+	    	tex_adr - init_tex_adr,
+	    	t[0], t[1], t[2], 
+	    	t[3], t[4], t[5], 
+	    	t[6], t[7], t[8], 
+	    	t[9], t[10], t[11]);
+	  //  }
 }
 
 
 int model1_state::push_direct(int list_offset) {
-	uint32_t tex_adr = readi(list_offset + 2);
-	//  v1      = readi(list_offset+2+2);
-	//  v2      = readi(list_offset+2+10);
-
-	point_t *old_p0 = m_pointpt++;
-	point_t *old_p1 = m_pointpt++;
-
-	old_p0->x = readf(list_offset + 2 + 4);
-	old_p0->y = readf(list_offset + 2 + 6);
-	old_p0->z = readf(list_offset + 2 + 8);
-	old_p1->x = readf(list_offset + 2 + 12);
-	old_p1->y = readf(list_offset + 2 + 14);
-	old_p1->z = readf(list_offset + 2 + 16);
-
-	LOGMASKED(LOG_TGP, "VIDEOD start direct\n");
-	LOGMASKED(LOG_TGP, "VIDEOD (%f, %f, %f) (%f, %f, %f)\n",
-		old_p0->x, old_p0->y, old_p0->z,
-		old_p1->x, old_p1->y, old_p1->z);
-
-	//m_view-transform_point(old_p0);
-	//m_view->transform_point(old_p1);
-	if (old_p0->z > 0)
-	{
-		m_view->project_point_direct(old_p0);
-	}
-	else
-	{
-		old_p0->s.x = old_p0->s.y = 0;
-	}
-
-	if (old_p1->z > 0)
-	{
-		m_view->project_point_direct(old_p1);
-	}
-	else
-	{
-		old_p1->s.x = old_p1->s.y = 0;
-	}
-
-	list_offset += 18;
-
-	for (;;) {
-		uint32_t flags = readi(list_offset + 2);
-
-		int type = flags & 3;
-		if (!type)
-			break;
-
-		if (flags & 0x00001000)
-			tex_adr++;
-
-		// list+2+2 is luminosity
-		// list+2+4 is 0?
-		// list+2+12 is z?
-
-		point_t *p0 = m_pointpt++;
-		point_t *p1 = m_pointpt++;
-
-		uint32_t lum = readi(list_offset + 2 + 2);
-		//      v1    = readi(list_offset+2+4);
-
-		float z = 0;
-		if (type == 2)
-		{
-			p0->x = readf(list_offset + 2 + 6);
-			p0->y = readf(list_offset + 2 + 8);
-			p0->z = readf(list_offset + 2 + 10);
-			z = p0->z;
-			LOGMASKED(LOG_TGP, "VIDEOD %08x %08x (%f, %f, %f)\n",
-				flags, lum,
-				p0->x, p0->y, p0->z);
-			*p1 = *p0;
-			list_offset += 12;
-		}
-		else
-		{
-			p0->x = readf(list_offset + 2 + 6);
-			p0->y = readf(list_offset + 2 + 8);
-			p0->z = readf(list_offset + 2 + 10);
-			p1->x = readf(list_offset + 2 + 14);
-			p1->y = readf(list_offset + 2 + 16);
-			p1->z = readf(list_offset + 2 + 18);
-			z = readf(list_offset + 2 + 12);
-			LOGMASKED(LOG_TGP, "VIDEOD %08x %08x (%f, %f, %f) (%f, %f, %f)\n",
-				flags, lum,
-				p0->x, p0->y, p0->z,
-				p1->x, p1->y, p1->z);
-			list_offset += 20;
-		}
-
-		int link = (flags >> 8) & 3;
-
-		//m_view->transform_point(p0);
-		//m_view->transform_point(p1);
-		if (p0->z > 0)
-		{
-			m_view->project_point_direct(p0);
-		}
-		if (p1->z > 0)
-		{
-			m_view->project_point_direct(p1);
-		}
-
-		if (old_p0 && old_p1)
-			LOGMASKED(LOG_TGP, "VIDEOD:     %08x (%d, %d) (%d, %d) (%d, %d) (%d, %d)\n",
-				flags,
-				old_p0->s.x, old_p0->s.y,
-				old_p1->s.x, old_p1->s.y,
-				p0->s.x, p0->s.y,
-				p1->s.x, p1->s.y);
-		else
-			LOGMASKED(LOG_TGP, "VIDEOD:     %08x (%d, %d) (%d, %d)\n",
-				flags,
-				p0->s.x, p0->s.y,
-				p1->s.x, p1->s.y);
-
-		quad_t cquad;
-		if (!link)
-			goto next;
-
-		cquad.p[0] = old_p1;
-		cquad.p[1] = old_p0;
-		cquad.p[2] = p0;
-		cquad.p[3] = p1;
-		cquad.z = z;
-		{
-			int lumval = ((float)(lum >> 24)) * 2.0f;
-			int color = m_paletteram16[0x1000 | (m_tgp_ram[tex_adr - 0x40000] & 0x3ff)];
-			int r = (color >> 0x0) & 0x1f;
-			int g = (color >> 0x5) & 0x1f;
-			int b = (color >> 0xA) & 0x1f;
-			lumval >>= 2; //there must be a luma translation table somewhere
-			if (lumval > 0x3f) lumval = 0x3f;
-			else if (lumval < 0) lumval = 0;
-			r = (m_color_xlat[(r << 8) | lumval | 0x0] >> 3) & 0x1f;
-			g = (m_color_xlat[(g << 8) | lumval | 0x2000] >> 3) & 0x1f;
-			b = (m_color_xlat[(b << 8) | lumval | 0x4000] >> 3) & 0x1f;
-			cquad.col = (pal5bit(r) << 16) | (pal5bit(g) << 8) | (pal5bit(b) << 0);
-		}
-		//cquad.col  = scale_color(machine().pens[0x1000|(m_tgp_ram[tex_adr-0x40000] & 0x3ff)],((float) (lum>>24)) / 128.0);
-		if (flags & 0x00002000)
-			cquad.col |= MOIRE;
-
-		fclip_push_quad(0, cquad);
-
-	next:
-		switch (link) {
-		case 0:
-		case 2:
-			old_p0 = p0;
-			old_p1 = p1;
-			break;
-		case 1:
-			old_p1 = p0;
-			break;
-		case 3:
-			old_p0 = p1;
-			break;
-		}
-	}
-	list_offset += 4;
+	exit(1); // unused
 	return list_offset;
 }
 
 int model1_state::skip_direct(int list_offset) const
 {
+	exit(1); 
 	list_offset += 18;
 
 	while (true) {
@@ -1304,21 +1184,25 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 	{
 		set_current_render_list();
 		int zz = 0;
-		LOGMASKED(LOG_TGP, "VIDEO: render list %d\n", get_list_number());
+		LOGMASKED(LOG_TGP, "VIDEO: render list %d time %s\n", get_list_number(), machine().time().to_string());
 
 		m_view->init_translation_matrix();
 
-		int list_offset = 0;
+		int list_offset = 0; // 16 bit offset, so readi() reads 2
+		
 		for (;;) {
 			int type = readi(list_offset + 0);
-
+			logerror("VIDEO: render offset %d type %x\n", list_offset, type);
+			
 			switch (type)
 			{
 			case 0:
+				logerror("VIDEO:  code zero\n");
 				list_offset += 2;
 				break;
 			case 1:
 			case 0x41:
+				logerror("VIDEO:  push object %x, %x, %x\n", readi(list_offset + 2), readi(list_offset + 4), readi(list_offset + 6));
 				// 1 = plane 1
 				// 2 = ??  draw object (413d3, 17c4c, e)
 				// 3 = plane 2
@@ -1332,12 +1216,13 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 				break;
 			case 2:
 			{
+				logerror("VIDEO:  draw direct\n");
 				list_offset = draw_direct(bitmap, cliprect, list_offset);
 				break;
 			}
 			case 3:
 			{
-				LOGMASKED(LOG_TGP, "VIDEO:   viewport (%d, %d, %d, %d, %d, %d, %d)\n",
+				logerror("VIDEO:   viewport (%d, %d, %d, %d, %d, %d, %d)\n",
 					readi(list_offset + 2),
 					readi16(list_offset + 4), readi16(list_offset + 6), readi16(list_offset + 8),
 					readi16(list_offset + 10), readi16(list_offset + 12), readi16(list_offset + 14));
@@ -1360,18 +1245,31 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 			{
 				int adr = readi(list_offset + 2);
 				int len = readi(list_offset + 4) + 1;
-				LOGMASKED(LOG_TGP, "ZVIDEO:   color write, adr=%x, len=%x\n", adr, len);
+				LOGMASKED(LOG_TGP, "ZVIDEO:   color write, adr=%x, len=%x\n", adr, len); // does this once at startup
 				for (int i = 0; i < len; i++)
 				{
 					m_tgp_ram[adr - 0x40000 + i] = readi16(list_offset + 6 + 2 * i);
 				}
 				list_offset += 6 + len * 2;
+				
+				if (1) {
+					FILE *fp;
+					fp = fopen("tgp-ram.bin", "w+b");
+					if (fp) {
+						uint16_t zero[0x40000] = { 0 };
+						fwrite(zero, 2, 0x40000, fp);
+						fwrite(m_tgp_ram.get(), 2, (0x100000 - 0x40000), fp);
+						fclose(fp);
+					}
+				}
+				
 				break;
 			}
 			case 5:
 			{
 				int adr = readi(list_offset + 2);
 				int len = readi(list_offset + 4);
+				LOGMASKED(LOG_TGP, "ZVIDEO:   poly write, adr=%x, len=%x\n", adr, len); // never does this
 				for (int i = 0; i < len; i++)
 				{
 					m_poly_ram[adr - 0x800000 + i] = readi(list_offset + 2 * i + 6);
@@ -1417,7 +1315,7 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 				break;
 			case 0xb:
 			{
-				LOGMASKED(LOG_TGP, "VIDEO:   matrix (%f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f)\n",
+				LOGMASKED(LOG_TGP, "VIDEO:   translation matrix (%+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f, %+1.3f)\n",
 					readf(list_offset + 2), readf(list_offset + 4), readf(list_offset + 6),
 					readf(list_offset + 8), readf(list_offset + 10), readf(list_offset + 12),
 					readf(list_offset + 14), readf(list_offset + 16), readf(list_offset + 18),
@@ -1432,7 +1330,7 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 				break;
 			}
 			case 0xc:
-				LOGMASKED(LOG_TGP, "VIDEO:   trans (%f, %f)\n", readf(list_offset + 2), readf(list_offset + 4));
+				LOGMASKED(LOG_TGP, "VIDEO:   view translation (%f, %f)\n", readf(list_offset + 2), readf(list_offset + 4));
 				m_view->set_view_translation(readf(list_offset + 2), readf(list_offset + 4));
 				list_offset += 6;
 				break;
@@ -1445,6 +1343,7 @@ void model1_state::tgp_render(bitmap_rgb32 &bitmap, const rectangle &cliprect)
 			}
 		}
 	end:
+		logerror("render end offset %d\n", list_offset);
 		draw_objects(bitmap, cliprect);
 	}
 }
@@ -1467,12 +1366,13 @@ void model1_state::tgp_scan()
 	{
 		set_current_render_list();
 		// Skip everything but the data uploads
-		LOGMASKED(LOG_TGP, "VIDEO: scan list %d\n", get_list_number());
+		LOGMASKED(LOG_TGP, "VIDEO: scan list %d time %s\n", get_list_number(), machine().time().to_string());
 
 		int list_offset = 0;
 		for (;;)
 		{
 			int type = readi(list_offset + 0);
+			LOGMASKED(LOG_TGP, "VIDEO: scan list type %x\n", type);
 			switch (type) {
 				case 0:
 					list_offset += 2;
@@ -1504,6 +1404,7 @@ void model1_state::tgp_scan()
 				{
 					int adr = readi(list_offset + 2);
 					int len = readi(list_offset + 4);
+					LOGMASKED(LOG_TGP, "ZVIDEO:   scan poly write, adr=%x, len=%x\n", adr, len);
 					for (int i = 0; i < len; i++)
 					{
 						m_poly_ram[adr - 0x800000 + i] = readi(list_offset + 2 * i + 6);
@@ -1655,6 +1556,8 @@ uint32_t model1_state::screen_update_model1(screen_device &screen, bitmap_rgb32 
 	m_tiles->draw(screen, bitmap, cliprect, 0, 0, 0);
 
 	tgp_render(bitmap, cliprect);
+	
+	
 
 	m_tiles->draw(screen, bitmap, cliprect, 7, 0, 0);
 	m_tiles->draw(screen, bitmap, cliprect, 5, 0, 0);

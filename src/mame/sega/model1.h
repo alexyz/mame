@@ -337,6 +337,8 @@ private:
 	optional_shared_ptr<uint16_t> m_paletteram16;
 	required_device<palette_device> m_palette;
 	required_device<segas24_tile_device> m_tiles;
+	
+	void palette_write16_log(offs_t offset, uint16_t data, uint16_t mem_mask);
 
 	// I/O related
 	output_finder<2> m_digits;
