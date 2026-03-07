@@ -912,7 +912,8 @@ void model1_state::model1_mem(address_map &map)
 
 	/* OBJ  */
 
-	/* COL  */ map(0x900000, 0x903fff).ram().w(m_palette, FUNC(palette_device::write16)).share("palette");
+	/* COL  */ //map(0x900000, 0x903fff).ram().w(m_palette, FUNC(palette_device::write16)).share("palette");
+	/* COL  */ map(0x900000, 0x903fff).ram().w(FUNC(model1_state::palette_write16_log)).share("palette");
 	/*      */ map(0x910000, 0x91bfff).ram().share("color_xlat");
 
 	/* EX0  */
@@ -932,6 +933,26 @@ void model1_state::model1_mem(address_map &map)
 
 	/* ROM0 */ map(0xf80000, 0xffffff).rom();
 }
+
+void model1_state::palette_write16_log(offs_t offset, uint16_t data, uint16_t mem_mask)
+{
+    uint16_t old_data = m_palette->read16(offset);
+    if (offset >= 0x1000 && offset <= 0x13ff && old_data != data) {
+      logerror("Palette write: offset=%04X, data=%04X (%04x), mask=%04X\n", offset, data, old_data, mem_mask);
+      if (offset % 16 == 0) {
+					FILE *fp;
+					fp = fopen("polypal.bin", "w+b");
+					if (fp) {
+						uint16_t x[0x400] = { 0 };
+						for (int n = 0x0; n < 0x400; n++) { x[n] = m_palette->read16(n+0x1000); }
+						fwrite(x, 2, 0x400, fp);
+						fclose(fp);
+					}
+      }
+    }
+    m_palette->write16(offset, data, mem_mask);
+}
+
 
 void model1_state::model1_io(address_map &map)
 {
